@@ -1,0 +1,19 @@
+{
+  "extraPaths": [
+    "backend"
+  ],
+  "venvPath": ".",
+  "venv": "venv",
+  "exclude": [
+    "**/.*",
+    "**/__pycache__",
+    "**/node_modules",
+    "**/venv",
+    "**/.venv"
+  ],
+  "ignore": [
+    "backend/vendors/vibevoice/**"
+  ],
+  "reportMissingImports": "warning",
+  "reportMissingTypeStubs": false
+}

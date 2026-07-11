@@ -1,0 +1,9 @@
+# VibeVoice specific requirements (for Vendored version)
+diffusers
+tqdm
+huggingface_hub
+pyyaml
+einops
+numpy
+scipy
+librosa

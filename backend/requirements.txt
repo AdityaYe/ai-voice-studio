@@ -1,0 +1,26 @@
+# Core backend
+fastapi
+uvicorn
+python-multipart
+pydub
+srt
+webvtt-py
+psutil
+requests
+
+# Shared ML dependencies (cu130 for CUDA 13.x / sm_120+ Blackwell support)
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.10.0
+torchvision
+torchaudio
+transformers>=4.48.0
+accelerate
+safetensors
+sentencepiece
+sacremoses
+phonemizer
+soundfile
+audio_utils
+
+# Backend tests
+pytest
