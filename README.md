@@ -578,4 +578,8 @@ Model usage and redistribution remain subject to the licenses and terms of the r
 
 ## License
 
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+The original application code in this repository is provided under the MIT License.
+
+This project integrates third-party models, libraries, and source components, including VibeVoice and Qwen3-TTS. These components remain subject to their respective upstream licenses and terms.
+
+See the `LICENSE` file and the licensing information of the respective upstream projects for details.
