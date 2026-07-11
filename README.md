@@ -1,315 +1,581 @@
-<p align="center">
-  <img src="docs/banner.png" alt="AI Voice Studio" width="800"/>
-</p>
+# AI Voice Studio
 
-<h1 align="center">AI Voice Studio</h1>
+AI Voice Studio is a full-stack voiceover and subtitle processing application that integrates local Text-to-Speech and translation models into a complete dubbing workflow.
 
-<p align="center">
-  <strong>The 100% Offline AI Voiceover & Subtitle Translation Studio</strong><br>
-  Synthesize studio-quality voices, clone any voice in 3 seconds, translate subtitles in 200+ languages — all running locally on your own hardware.
-</p>
+The application allows users to upload subtitle files, translate subtitle segments, generate speech using different TTS engines, review generated audio at the segment level, and combine generated segments into a final synchronized audio file.
 
-<p align="center">
-  <a href="#-key-features">Features</a> •
-  <a href="#-quickstart">Quickstart</a> •
-  <a href="#-models">Models</a> •
-  <a href="#-architecture">Architecture</a> •
-  <a href="#-contributing">Contributing</a> •
-  <a href="#-license">License</a>
-</p>
+The project focuses on building the application, backend processing, and orchestration workflow around existing AI models rather than training custom machine learning models.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/version-0.7.1-blueviolet?style=flat-square" alt="Version"/>
-  <img src="https://img.shields.io/badge/python-3.10%2B-blue?style=flat-square&logo=python" alt="Python"/>
-  <img src="https://img.shields.io/badge/react-19-61DAFB?style=flat-square&logo=react" alt="React"/>
-  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License"/>
-  <img src="https://img.shields.io/badge/GPU-NVIDIA_RTX%20%7C%20Apple_MPS-76B900?style=flat-square&logo=nvidia" alt="GPU"/>
-  <img src="https://img.shields.io/badge/offline-100%25-orange?style=flat-square" alt="Offline"/>
-</p>
+## Features
 
----
+- Upload and parse SRT and VTT subtitle files
+- Translate subtitle segments using NLLB-200 or local Ollama models
+- Generate speech using VibeVoice and Qwen3-TTS
+- Support multiple TTS engines through a shared provider architecture
+- Generate audio for individual subtitle segments
+- Review and regenerate specific audio segments
+- Group subtitle segments using punctuation
+- Align generated speech with subtitle timestamps
+- Export combined WAV or MP3 audio
+- Create multi-speaker voiceovers from scripts
+- Assign voices to individual speakers
+- Store voiceover jobs and generation progress
+- Manage reusable reference voices
+- Display generation progress using Server-Sent Events
+- Select CUDA, Apple MPS, or CPU execution based on available hardware
 
-## 🌟 Why AI Voice Studio?
+## Tech Stack
 
-Most AI voiceover tools send your data to remote APIs. AI Voice Studio runs **entirely on your machine** — no cloud, no API keys, no data leaves your computer. You get:
+### Frontend
 
-- **Zero latency** — Direct GPU inference, no network round-trips
-- **Total privacy** — Your scripts, subtitles, and audio never leave your hardware
-- **No subscriptions** — Download once, use forever
-- **Full control** — Tweak models, add voices, extend the codebase
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Vitest
+- React Testing Library
 
----
+### Backend
 
-## ✨ Key Features
+- Python
+- FastAPI
+- Pydantic
+- SQLite
+- REST APIs
+- Asynchronous task processing
 
-### 🧠 Dual TTS Engine Architecture
+### AI and Audio Integration
 
-| Engine | Strengths | Voice Cloning | Voice Design |
-|--------|-----------|:---:|:---:|
-| **Qwen3-TTS** | State-of-the-art quality, multi-language | ✅ 3-second zero-shot | ✅ Text description |
-| **VibeVoice** | Stable long-form synthesis, multi-speaker | ✅ Reference audio | ❌ |
+- VibeVoice
+- Qwen3-TTS
+- NLLB-200
+- Ollama
+- FFmpeg
+- SoX
 
-### ⚡ Hardware-Aware Dynamic Batching
-The system queries your GPU's available VRAM in real-time and dynamically scales inference batch size (1–8 segments simultaneously). No more OOM crashes — the engine adapts to your hardware.
+## Application Workflow
 
-### 💾 Zero-Data-Loss Persistence
-Audio segments are saved to a local SQLite database **the instant they are generated**. If your browser crashes, you lose connection, or you cancel — your progress is guaranteed safe.
+### Subtitle Workflow
 
-### 🎧 Professional Audio Review
-- **Paginated Gallery**: Navigate jobs with hundreds of segments effortlessly
-- **Surgical Regeneration**: Re-synthesize a single line using the exact Voice, Model, and Language used originally
-- **Live Audio Trimmer**: Visually trim hallucinations or trailing silence directly in the browser
+1. Upload an SRT or VTT subtitle file.
+2. Parse the subtitle file into timed segments.
+3. Optionally group subtitle segments using punctuation.
+4. Translate subtitle segments using the selected translation engine.
+5. Select a TTS model and voice.
+6. Generate audio for subtitle segments.
+7. Review or regenerate individual segments.
+8. Align generated audio using subtitle timestamps.
+9. Export the final WAV or MP3 voiceover.
 
-### 🌍 200+ Language Translation
-- **NLLB-200** (built-in): Facebook's offline translation engine for 200+ languages including regional dialects
-- **Ollama Integration**: huihui_ai/hy-mt1.5-abliterated:7b for more advanced translation (but slower), or you can use any LLM for translation
+### Script Workflow
 
-### 🎬 Two Workflow Modes
-- **Subtitle Mode**: Upload `.srt`/`.vtt` → translate → generate timed voiceover → export aligned audio
-- **Script Mode**: Paste a multi-speaker script → map speakers to voices → generate combined audio
+1. Enter a script containing speaker labels.
+2. Parse the script into speaker and dialogue entries.
+3. Assign voices to individual speakers.
+4. Select a supported TTS model.
+5. Generate speech for each script line.
+6. Combine the generated audio into the final output.
 
----
+## Architecture
 
-## 🚀 Quickstart
+The application uses a React frontend and FastAPI backend.
 
-### System Requirements
+```text
+React Frontend
+      |
+      | REST API / Server-Sent Events
+      |
+FastAPI Backend
+      |
+      +-- API Routers
+      |
+      +-- Subtitle and Script Parser
+      |
+      +-- Translation Engine
+      |
+      +-- TTS Provider Layer
+      |       |
+      |       +-- VibeVoice Provider
+      |       |
+      |       +-- Qwen3-TTS Provider
+      |
+      +-- Background Task Queue
+      |
+      +-- Audio Alignment
+      |
+      +-- SQLite Persistence
+```
 
-| Component | Requirement |
-|-----------|-------------|
-| **OS** | Windows 10/11, Linux, macOS |
-| **Python** | 3.10+ |
-| **Node.js** | 18+ (for frontend) |
-| **GPU** | NVIDIA RTX (recommended) · Apple Silicon MPS · CPU fallback |
-| **RAM** | 16GB+ recommended |
-| **FFmpeg** | Required for audio processing |
-| **SoX** | Required for Qwen3 Voice Cloning (`brew install sox` on Mac) |
+### Multi-Model TTS Provider
 
-> **macOS note**: Apple Silicon (M1/M2/M3/M4) is supported via PyTorch MPS. CUDA and Flash Attention are not required. `install.sh` auto-detects macOS and configures everything correctly. Batch size is fixed at 1 on MPS (VRAM-aware batching requires CUDA).
+The backend uses a provider-based architecture for speech generation.
 
-### Installation
+A shared TTS provider interface defines the speech generation operations used by the application. VibeVoice and Qwen3-TTS are handled through separate provider implementations.
+
+`MultiModelProvider` acts as the orchestration layer and routes generation requests to the appropriate provider based on the selected model.
+
+Providers are initialized when required and maintained by execution device. This allows the application to manage separate model instances for CPU or GPU execution.
+
+The provider layer also keeps model-specific generation logic separated from the rest of the application workflow.
+
+### Background Task Processing
+
+Audio generation can be a long-running operation, especially when processing large subtitle files or running TTS models locally.
+
+Generation requests are handled through a background task queue. Tasks are added to the queue and processed by a worker started with the FastAPI application.
+
+The frontend receives task progress through Server-Sent Events. This allows generation progress, task state, and processing logs to update while the generation task is running.
+
+### Translation Workflow
+
+The application supports two translation paths.
+
+NLLB-200 is used as an internal offline translation engine for supported language pairs.
+
+Local Ollama models can also be used for prompt-based translation.
+
+Subtitle segments can be translated in batches. The translated text is merged back into the existing subtitle segment structure while preserving timing information and the original text.
+
+### Job Persistence
+
+Voiceover jobs are stored using SQLite.
+
+Each job can store:
+
+- Original subtitle filename
+- Original subtitle segments
+- Modified or translated segments
+- Selected voice
+- Selected TTS model
+- Generation language
+- Grouping configuration
+- Job notes
+- Job status
+- Generated audio reference
+- Creation and update timestamps
+
+This allows voiceover workflows to be saved and retrieved through the job archive.
+
+### Subtitle and Script Parsing
+
+SRT and VTT subtitle files are converted into a shared subtitle segment structure containing:
+
+- Segment index
+- Start timestamp
+- End timestamp
+- Subtitle text
+
+The application can also parse scripts containing speaker labels and dialogue.
+
+For example:
+
+```text
+Speaker 1: Welcome to the demonstration.
+Speaker 2: This script uses multiple voices.
+```
+
+The parser converts these lines into speaker and dialogue entries that can be processed by the TTS workflow.
+
+### Subtitle Grouping
+
+Subtitle files often split a sentence across multiple subtitle segments.
+
+The application can group consecutive subtitle segments until sentence-ending punctuation is detected.
+
+The grouped segment keeps the start time of the first subtitle and the end time of the last subtitle in the group.
+
+This provides larger text segments for speech generation while preserving the overall subtitle timing range.
+
+### Audio Alignment
+
+Generated audio segments are associated with subtitle timing information.
+
+The alignment layer places each generated segment according to its subtitle start and end timestamps.
+
+The generated segments are then combined into a final audio output.
+
+The final output can be exported as WAV or MP3.
+
+### Job Archive
+
+Generated voiceover jobs can be stored and retrieved through the job archive.
+
+The archive allows the application to preserve subtitle data, translated segments, model selection, voice selection, and generation status.
+
+Existing jobs can be reopened and used to continue the voiceover workflow.
+
+## Project Structure
+
+```text
+ai-voice-studio/
+├── backend/
+│   ├── api/
+│   │   └── routers/
+│   │       ├── generation.py
+│   │       ├── jobs.py
+│   │       ├── system.py
+│   │       ├── tasks.py
+│   │       ├── translation.py
+│   │       └── voices.py
+│   │
+│   ├── core/
+│   │   ├── tts/
+│   │   │   ├── base.py
+│   │   │   ├── qwen_provider.py
+│   │   │   └── vibe_provider.py
+│   │   ├── aligner.py
+│   │   ├── audio_storage.py
+│   │   ├── config.py
+│   │   ├── device_utils.py
+│   │   ├── gpu_manager.py
+│   │   ├── parser.py
+│   │   ├── queue_manager.py
+│   │   ├── translator.py
+│   │   ├── tts_provider.py
+│   │   └── vram_config.py
+│   │
+│   ├── db/
+│   │   ├── database.py
+│   │   └── models.py
+│   │
+│   ├── scripts/
+│   ├── tests/
+│   ├── vendors/
+│   └── main.py
+│
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── context/
+│       ├── features/
+│       ├── hooks/
+│       ├── services/
+│       ├── test/
+│       ├── types/
+│       └── utils/
+│
+├── data/
+├── docs/
+├── install.bat
+├── install.sh
+├── start.bat
+├── start.sh
+└── run_tests.py
+```
+
+## Backend API Structure
+
+The FastAPI backend separates application functionality into dedicated routers.
+
+### Generation API
+
+Handles speech generation workflows and communication with the TTS provider layer.
+
+### Jobs API
+
+Handles voiceover job creation, retrieval, updates, status changes, deletion, subtitle export, and final audio generation.
+
+### Tasks API
+
+Handles background task state and progress communication.
+
+### Translation API
+
+Handles individual subtitle translation, batch translation, subtitle file translation, NLLB model discovery, and Ollama integration.
+
+### Voices API
+
+Handles reusable voice data and voice management workflows.
+
+### System API
+
+Provides application and hardware-related system information used by the frontend.
+
+## Installation
+
+### Requirements
+
+Before installing the application, make sure the following tools are available:
+
+- Python 3.10 or newer
+- Node.js 18 or newer
+- npm
+- FFmpeg
+- SoX for supported voice cloning workflows
+- Git
+
+An NVIDIA GPU is recommended for faster local TTS inference.
+
+CPU execution may be available for supported workflows but will be significantly slower for large models.
+
+## Clone the Repository
 
 ```bash
-# 1. Clone the repository
-git clone <repository-url>
+git clone https://github.com/AdityaYe/ai-voice-studio.git
 cd ai-voice-studio
+```
 
-# 2. Run the installer
-# Windows:
-install.bat
-# Linux/macOS:
-chmod +x install.sh && ./install.sh
+## Windows Installation
 
-# 3. Download AI models
-venv/Scripts/python backend/scripts/download_model.py   # Windows
-venv/bin/python backend/scripts/download_model.py        # Linux/Mac
+Run the installation script from the project root:
 
-# 4. Launch the application
-# Windows:
-start.bat
-# Linux/macOS:
+```powershell
+.\install.bat
+```
+
+The installer prepares the Python environment, installs backend dependencies, installs frontend dependencies, and provides access to the model downloader.
+
+After installation, start the application with:
+
+```powershell
+.\start.bat
+```
+
+The launcher starts the backend and frontend servers.
+
+## Linux / macOS Installation
+
+Make the installation script executable:
+
+```bash
+chmod +x install.sh
+```
+
+Run:
+
+```bash
+./install.sh
+```
+
+Start the application with:
+
+```bash
 ./start.sh
 ```
 
-The installer will:
-1. Create a Python virtual environment
-2. Install backend dependencies (engine selection + platform-appropriate PyTorch build)
-3. Auto-detect Flash Attention compatibility (skipped automatically on macOS)
-4. Install frontend dependencies via `npm`
-5. Check for SoX and print install hint if missing
-6. Optionally launch the model downloader
+## Manual Backend Setup
 
-### FFmpeg Installation
+Create a Python virtual environment:
 
 ```bash
-# Windows (PowerShell as Admin)
-choco install ffmpeg-full
-
-# Linux
-sudo apt install ffmpeg
-
-# macOS
-brew install ffmpeg
+python -m venv venv
 ```
 
----
+### Windows
 
-## 🤖 Models
+Activate the environment:
 
-### TTS Models
-
-| Model | Size | VRAM | Best For |
-|-------|------|------|----------|
-| **VibeVoice 0.5B** | Streaming | ~2GB | Real-time preview, single speaker |
-| **VibeVoice 1.5B** | Standard | ~4GB | Production voiceover, multi-speaker |
-| **VibeVoice 7B** | Large | ~14GB | Highest fidelity, large context |
-| **Qwen3 0.6B** | Lightweight | ~2GB | Fast cloning, low VRAM setups |
-| **Qwen3 1.7B** | Premium | ~6GB | Best quality, voice design |
-
-### Translation Models
-
-| Model | Type | Languages |
-|-------|------|-----------|
-| **NLLB-200-Distilled-600M** | Built-in | 200+ (offline) |
-| **Ollama (any model)** | External | Depends on LLM |
-
-> **Note**: The Dynamic Batching system adjusts automatically based on your available VRAM and the selected model's footprint.
-
----
-
-## 🏗 Architecture
-
-```
-ai-voice-studio/
-├── frontend/                    # React 19 + TypeScript + Vite 7
-│   ├── src/
-│   │   ├── context/             # React Context API (state management)
-│   │   ├── features/            # Feature modules (subtitle, script)
-│   │   ├── components/          # Reusable UI components
-│   │   └── hooks/               # Custom hooks
-│   └── vite.config.ts
-│
-├── backend/                     # FastAPI + Python 3.11+
-│   ├── api/routers/             # REST API endpoints
-│   │   ├── tasks.py             # SSE generation streams
-│   │   ├── generation.py        # Synchronous generation
-│   │   ├── translation.py       # NLLB-200 + Ollama proxy
-│   │   ├── jobs.py              # CRUD job persistence
-│   │   ├── voices.py            # Voice file management
-│   │   └── system.py            # Hardware monitoring, config
-│   ├── core/
-│   │   ├── tts/                 # TTS Provider pattern
-│   │   │   ├── base.py          # Abstract TTSProvider
-│   │   │   ├── qwen_provider.py # Qwen3-TTS implementation
-│   │   │   └── vibe_provider.py # VibeVoice implementation
-│   │   ├── tts_provider.py      # Multi-model orchestrator
-│   │   ├── device_utils.py      # get_default_device() — CUDA/MPS/CPU selection
-│   │   ├── queue_manager.py     # Async task queue with SSE
-│   │   ├── aligner.py           # Audio timestamp alignment
-│   │   ├── parser.py            # SRT/VTT/Script parsing
-│   │   ├── translator.py        # NLLB-200 engine
-│   │   └── config.py            # Settings & path management
-│   ├── db/
-│   │   ├── database.py          # SQLite operations
-│   │   └── models.py            # Pydantic data models
-│   └── scripts/                 # Utilities (downloader, optimizer)
-│
-└── data/                        # Local data (gitignored)
-    ├── model/                   # TTS model weights
-    ├── model-translation/       # NLLB-200 weights
-    ├── voices/                  # Voice reference files (.wav)
-    └── outputs/                 # Generated audio files
+```powershell
+.\venv\Scripts\Activate.ps1
 ```
 
-### Key Design Patterns
+Install backend dependencies:
 
-- **Provider Pattern**: Pluggable TTS engines via abstract `TTSProvider` base class
-- **Orchestrator**: `MultiModelProvider` routes requests to the correct engine based on model prefix
-- **SSE Streaming**: Real-time progress updates via Server-Sent Events
-- **Incremental Persistence**: Each audio segment is saved to SQLite the moment it's generated
-- **Dynamic Batching**: GPU VRAM is queried before each batch to determine optimal size
+```powershell
+pip install -r backend\requirements.txt
+```
 
----
+Start the FastAPI backend:
 
-## 📖 Documentation
+```powershell
+cd backend
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-| Document | Description |
-|----------|-------------|
-| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Full user guide (EN) — installation, workflows, FAQ |
-| [docs/GUIDA_UTENTE.md](docs/GUIDA_UTENTE.md) | Guida utente completa (IT) — installazione, workflow, FAQ |
-| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Backend REST API reference |
-| [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md) | Architecture & internals |
-| [CHANGELOG.md](CHANGELOG.md) | Version history |
+### Linux / macOS
 
----
-
-## 🧪 Testing
+Activate the environment:
 
 ```bash
-# Run all tests (backend + frontend)
+source venv/bin/activate
+```
+
+Install backend dependencies:
+
+```bash
+pip install -r backend/requirements.txt
+```
+
+Start the FastAPI backend:
+
+```bash
+cd backend
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+The backend runs at:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Manual Frontend Setup
+
+Open a separate terminal and move to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install frontend dependencies:
+
+```bash
+npm install
+```
+
+Start the Vite development server:
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed by Vite in the browser.
+
+The default development URL is typically:
+
+```text
+http://localhost:5173
+```
+
+## Model Setup
+
+TTS and translation model weights are not stored in the Git repository.
+
+Models must be downloaded locally before using the related generation features.
+
+### Windows
+
+Run:
+
+```powershell
+.\venv\Scripts\python.exe backend\scripts\download_model.py
+```
+
+### Linux / macOS
+
+Run:
+
+```bash
+./venv/bin/python backend/scripts/download_model.py
+```
+
+The model downloader supports the configured VibeVoice, Qwen3-TTS, and NLLB model integrations.
+
+Available model options may include:
+
+- VibeVoice Realtime
+- VibeVoice 1.5B
+- VibeVoice 7B
+- Qwen3-TTS Base
+- Qwen3-TTS CustomVoice
+- Qwen3-TTS VoiceDesign
+- Qwen3-TTS Tokenizer
+- NLLB-200 Distilled 600M
+
+Downloaded model weights are stored locally and are excluded from Git.
+
+## Configuration
+
+Application settings are stored in:
+
+```text
+data/settings.json
+```
+
+The configuration contains settings for:
+
+- FFmpeg
+- FFprobe
+- SoX
+- Audio formats
+- Audio sample rates
+- UI preferences
+- TTS batch overrides
+- Multi-GPU configuration
+
+External tools should be available through the system PATH or configured appropriately for the local environment.
+
+## Testing
+
+The repository contains backend and frontend tests.
+
+### Run All Tests
+
+From the project root:
+
+```bash
 python run_tests.py
-
-# Frontend only
-cd frontend && npx vitest
-
-# Backend only
-cd backend && python -m pytest tests/ -v
-
-# With coverage
-cd frontend && npx vitest --coverage
 ```
 
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Here's how to get started:
-
-1. **Fork** the repository
-2. **Create a branch** for your feature: `git checkout -b feature/amazing-feature`
-3. **Commit** your changes: `git commit -m "feat: add amazing feature"`
-4. **Push** to your branch: `git push origin feature/amazing-feature`
-5. **Open a Pull Request**
-
-### Development Setup
+### Backend Tests
 
 ```bash
-# Backend (auto-reload)
-cd backend && python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
-
-# Frontend (hot-reload)
-cd frontend && npm run dev
+cd backend
+python -m pytest tests -v
 ```
 
-### Code Style
+Backend tests cover areas including:
 
-- **Python**: Follow PEP 8, use type hints, docstrings for public functions
-- **TypeScript**: Strict mode enabled, functional components with hooks
-- **Commits**: Use [Conventional Commits](https://www.conventionalcommits.org/) format
+- Subtitle parsing
+- Audio alignment
+- API behavior
+- Voice APIs
+- TTS provider routing
+- Queue processing
+- GPU management
+- VRAM configuration
+- Translation
+- Speaker limits
 
-### Areas Where Help Is Needed
+### Frontend Tests
 
-- 🧪 Test coverage expansion (target: >60%)
-- 🌍 UI internationalization (i18n)
-- 🍎 macOS MPS batching — VRAM-aware batch sizing for Apple Silicon (currently fixed at 1)
-- 📖 Documentation improvements
+```bash
+cd frontend
+npm run test -- --run
+```
 
----
+Frontend tests use Vitest and React Testing Library.
 
-## 📋 Roadmap
+### Frontend Production Build
 
-- [ ] Web-based voice recording directly in the browser
-- [ ] Timeline editor with visual waveform alignment
-- [ ] Plugin system for custom TTS providers
-- [ ] Docker containerization for one-click deployment
-- [ ] i18n support for the UI
+```bash
+cd frontend
+npm run build
+```
 
----
+### Frontend Lint
 
-## 📄 License
+```bash
+cd frontend
+npm run lint
+```
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+## Third-Party Model Integrations
 
-### Third-Party Licenses
+AI Voice Studio integrates existing open-source AI models and runtimes.
 
-| Component | License | Repository |
-|-----------|---------|------------|
-| Qwen3-TTS | Apache 2.0 | [Qwen/Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) |
-| VibeVoice | MIT | [vibevoice/VibeVoice](https://github.com/vibevoice) |
-| NLLB-200 | CC-BY-NC-4.0 | [facebookresearch/NLLB](https://github.com/facebookresearch/fairseq) |
-| FastAPI | MIT | [tiangolo/fastapi](https://github.com/tiangolo/fastapi) |
-| React | MIT | [facebook/react](https://github.com/facebook/react) |
+The underlying VibeVoice, Qwen3-TTS, and NLLB models were not developed or trained as part of this project.
 
----
+The application work focuses on integrating these technologies into a full-stack voiceover workflow.
 
-## 🙏 Acknowledgements
+The application layer includes:
 
-- [Qwen Team (Alibaba Cloud)](https://github.com/QwenLM) for the Qwen3-TTS models
-- [VibeVoice Team](https://github.com/vibevoice) for the VibeVoice TTS engine
-- [Facebook Research](https://github.com/facebookresearch) for NLLB-200 translation
-- [Ollama](https://ollama.ai) for local LLM infrastructure
+- FastAPI backend architecture
+- React and TypeScript frontend workflows
+- Multi-model TTS provider orchestration
+- Subtitle and script parsing
+- Translation workflows
+- Background task processing
+- Generation progress communication
+- Audio segment storage
+- Timestamp-based audio alignment
+- Voice management
+- Job persistence
+- Subtitle export
+- Final audio generation
 
----
+Model usage and redistribution remain subject to the licenses and terms of the respective model providers and upstream projects.
 
-<p align="center">
-  Made for offline AI voice synthesis, subtitle translation, and dubbing workflows.
-</p>
+## License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.
